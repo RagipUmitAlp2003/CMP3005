@@ -19,10 +19,22 @@ string prepareSyntheticDataset(int targetDocCount, const vector<string>& baseDoc
     return tempDir.string();
 }
 
+// Sorted indices of the main_doc.txt sentences that matched in one document.
+vector<int> matchedMainSentences(const DocResult& r) {
+    vector<int> ids;
+    for (const MatchPair& p : r.matchedPositions) ids.push_back(p.mainIdx);
+    sort(ids.begin(), ids.end());
+    return ids;
+}
+
+// True if both versions rank the documents the same way
 bool resultsMatch(const vector<DocResult>& a, const vector<DocResult>& b) {
     if (a.size() != b.size()) return false;
     for (size_t i = 0; i < a.size(); ++i) {
-        if (a[i].number != b[i].number || a[i].matched != b[i].matched) {
+        if (a[i].name != b[i].name || a[i].matched != b[i].matched) {
+            return false;
+        }
+        if (matchedMainSentences(a[i]) != matchedMainSentences(b[i])) {
             return false;
         }
     }
