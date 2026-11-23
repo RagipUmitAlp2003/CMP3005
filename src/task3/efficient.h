@@ -85,13 +85,21 @@ inline vector<DocResult> runEfficient(const vector<Sentence>& mainSentences,
             const auto& mw = mainSentences[i].words;
             int L = static_cast<int>(mw.size());
             if (L >= 2) {
+                unordered_map<int, int> hits;   // doc sentence index -> shared bigram count
                 for (size_t k = 0; k + 1 < mw.size(); ++k) {
                     string bg = makeBigramKey(mw[k], mw[k + 1]);
                     auto bIt = bigramIndex.find(bg);
                     if (bIt != bigramIndex.end()) {
                         for (int candIdx : bIt->second) {
-                            candidates.insert(candIdx);
+                            hits[candIdx]++;
                         }
+                    }
+                }
+
+                int need = (L - 1) - max(6, (3 * L) / 4);
+                for (auto& [candIdx, count] : hits) {
+                    if (count >= need) {
+                        candidates.insert(candIdx);
                     }
                 }
             }
