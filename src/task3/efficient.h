@@ -112,7 +112,8 @@ inline vector<DocResult> runEfficient(const vector<Sentence>& mainSentences,
 
     sort(results.begin(), results.end(), [](const DocResult& a, const DocResult& b) {
         if (a.matched != b.matched) return a.matched > b.matched;
-        return a.number < b.number;
+        if (a.number != b.number) return a.number < b.number;
+        return a.name < b.name;
     });
 
     return results;

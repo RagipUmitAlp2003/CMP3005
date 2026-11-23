@@ -27,7 +27,7 @@ struct MatchPair {
 
 struct DocResult{
     string name;
-    int number;
+    long long number;
     int matched;
     vector<MatchPair> matchedPositions;
     vector<Sentence> sentences;
@@ -136,25 +136,36 @@ inline string getFileContent(const string& filePath) {
     return buffer.str();// Return the content as a string
 }
 
-inline int numberInName(const string& fileName){// Function to extract a number from a file name
-    int number = 0;
-    for(char c: fileName){// Iterate through each character in the file name
-        if(c >= '0' && c <= '9'){// Check if the character is a digit
-            number = number * 10 + (c - '0');// Update the number by shifting the previous digits and adding the new digit
+// Extracts the document number from the file name only (not the folder path).
+// Uses the last run of digits: "documents/document18.txt" -> 18.
+inline long long numberInName(const string& path) {
+    string name = fs::path(path).stem().string();   // "document18"
+    long long number = 0;
+    bool inDigits = false;
+    for (char c : name) {
+        if (c >= '0' && c <= '9') {
+            if (!inDigits) number = 0;   // a new digit run starts: forget the old one
+            number = number * 10 + (c - '0');
+            inDigits = true;
+        } else {
+            inDigits = false;
         }
     }
-    return number;// Return the extracted number
+    return number;
 }
 // Function to list all .txt documents in a directory and sort them by the number in their names
 inline vector<string> listDocuments(const string& directoryPath){
     vector<string> names;
+
     for (const auto& entry : fs::directory_iterator(directoryPath)) {// Iterate through each entry in the directory
         if (entry.is_regular_file() && entry.path().extension() == ".txt") {// Check if the entry is a regular file with a .txt extension
             names.push_back(entry.path().string());
         }
-    }// Sort the document names based on the number extracted from their names
-    sort(names.begin(),names.end(), [](const string& a, const string& b){// Lambda function to compare two file names based on the number in their names
-        return numberInName(a) < numberInName(b);
+    }// Sort by the number in the file name; same number -> alphabetical
+    sort(names.begin(), names.end(), [](const string& a, const string& b) {
+        long long na = numberInName(a), nb = numberInName(b);
+        if (na != nb) return na < nb;
+        return a < b;   // if same number, fall back to alphabetical order
     });
     return names;
 }
