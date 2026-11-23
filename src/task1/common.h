@@ -158,3 +158,24 @@ inline vector<string> listDocuments(const string& directoryPath){
     });
     return names;
 }
+
+// Prints results in the format required by the spec:
+// "1) document7.txt   similarity 42.5%" followed by up to 5 sentence pairs.
+inline void printResults(const vector<DocResult>& results,
+                        const vector<Sentence>& mainSentences) {
+    for (size_t i = 0; i < results.size(); ++i) {
+        const DocResult& r = results[i];
+        double percent = mainSentences.empty()
+            ? 0.0
+            : (100.0 * r.matched / mainSentences.size());
+
+        cout << (i + 1) << ") " << fs::path(r.name).filename().string()
+            << "   similarity " << fixed << setprecision(1) << percent << "%" << endl;
+
+        for (size_t k = 0; k < r.matchedPositions.size() && k < 5; ++k) {
+            const MatchPair& p = r.matchedPositions[k];
+            cout << "   \"" << mainSentences[p.mainIdx].text << "\"" << endl;
+            cout << "   \"" << r.sentences[p.docIdx].text << "\"" << endl;
+        }
+    }
+}
