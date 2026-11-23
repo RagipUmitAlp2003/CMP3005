@@ -36,20 +36,29 @@ inline int wordEditDistance(const vector<string>& w1, const vector<string>& w2) 
     return dp[n][m];
 }
 
-inline bool isSentenceMatch(const vector<string>& w1, const vector<string>& w2) {
+inline double isSentenceMatch(const vector<string>& w1, const vector<string>& w2) {
     if (w1.empty() || w2.empty()) {
-        return false;
+        return -1.0;
     }
 
     int dist = wordEditDistance(w1, w2);
     int maxLen = max(static_cast<int>(w1.size()), static_cast<int>(w2.size()));
 
     if (maxLen <= 3) {
-        return dist == 0;
+        if (dist == 0) {
+            return 1.0;
+        } else {
+            return -1.0;
+        }
     }
 
     double similarity = 1.0 - (static_cast<double>(dist) / static_cast<double>(maxLen));
-    return (dist <= 2) || (similarity >= 0.75);
+    if (dist <= 2 || similarity >= 0.75) {
+        return similarity;
+    } else {
+        return -1.0;
+    }
+
 }
 
 inline vector<DocResult> runBruteForce(const vector<Sentence>& mainSentences,
@@ -65,14 +74,16 @@ inline vector<DocResult> runBruteForce(const vector<Sentence>& mainSentences,
 
         for (size_t i = 0; i < mainSentences.size(); ++i) {
             for (size_t j = 0; j < r.sentences.size(); ++j) {
-                if (isSentenceMatch(mainSentences[i].words, r.sentences[j].words)) {
-                    r.matchedPositions.push_back({static_cast<int>(i), static_cast<int>(j)});
+                double score = isSentenceMatch(mainSentences[i].words, r.sentences[j].words);
+                if (score >= 0) {
+                    r.matchedPositions.push_back({static_cast<int>(i), static_cast<int>(j), score});
                     r.matched++;
                     break;
                 }
             }
         }
 
+        sortMatchesByScore(r);
         results.push_back(r);
     }
 

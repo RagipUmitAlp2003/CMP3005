@@ -1,4 +1,4 @@
-#include "task2/efficient.h"
+#include "task3/efficient.h"
 #include <cstring>
 
 int main(int argc, char* argv[]) {
@@ -26,9 +26,9 @@ int main(int argc, char* argv[]) {
              << "   (" << r.matched << " of " << mainSentences.size() << " sentences)" << endl;
 
         for (size_t k = 0; k < r.matchedPositions.size() && k < 5; ++k) {
-            pair<int, int> p = r.matchedPositions[k];
-            cout << "   \"" << mainSentences[p.first].text << "\"" << endl;
-            cout << "   \"" << r.sentences[p.second].text << "\"" << endl;
+            const MatchPair& p = r.matchedPositions[k];
+            cout << "   \"" << mainSentences[p.mainIdx].text << "\"" << endl;
+            cout << "   \"" << r.sentences[p.docIdx].text << "\"" << endl;
         }
     }
 

@@ -1,5 +1,5 @@
 #pragma once
-#include "brute_force.h"
+#include "../task2/brute_force.h"
 #include <unordered_map>
 #include <unordered_set>
 #include <cstdint>
@@ -64,7 +64,7 @@ inline vector<DocResult> runEfficient(const vector<Sentence>& mainSentences,
             if (hIt != exactHashTable.end()) {
                 for (int candIdx : hIt->second) {
                     if (sameWords(mainSentences[i].words, r.sentences[candIdx].words)) {
-                        r.matchedPositions.push_back({static_cast<int>(i), candIdx});
+                        r.matchedPositions.push_back({static_cast<int>(i), candIdx, 1.0});
                         r.matched++;
                         found = true;
                         break;
@@ -97,14 +97,16 @@ inline vector<DocResult> runEfficient(const vector<Sentence>& mainSentences,
             }
 
             for (int candIdx : candidates) {
-                if (isSentenceMatch(mainSentences[i].words, r.sentences[candIdx].words)) {
-                    r.matchedPositions.push_back({static_cast<int>(i), candIdx});
+                double score = isSentenceMatch(mainSentences[i].words, r.sentences[candIdx].words);
+                if (score >= 0) {
+                    r.matchedPositions.push_back({static_cast<int>(i), candIdx, score});
                     r.matched++;
                     break;
                 }
             }
         }
 
+        sortMatchesByScore(r);
         results.push_back(r);
     }
 

@@ -1,4 +1,4 @@
-#include "../task2/efficient.h"
+#include "efficient.h"
 #include <chrono>
 
 namespace {

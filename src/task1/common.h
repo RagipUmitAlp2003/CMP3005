@@ -19,13 +19,27 @@ struct Sentence{
     vector<string> words;
 };
 
+struct MatchPair {
+    int mainIdx;  // index into mainSentences
+    int docIdx;   // index into DocResult
+    double score; // 1.0 = identical, lower = more
+};
+
 struct DocResult{
     string name;
     int number;
     int matched;
-    vector<pair<int,int>> matchedPositions;
+    vector<MatchPair> matchedPositions;
     vector<Sentence> sentences;
 };
+
+inline void sortMatchesByScore(DocResult& r) {
+    sort(r.matchedPositions.begin(), r.matchedPositions.end(),
+        [](const MatchPair& a, const MatchPair& b) {
+            if (a.score != b.score) return a.score > b.score;
+            return a.mainIdx < b.mainIdx;
+        });
+}
 // Function to normalize words in a sentence
 inline vector<string> normalizeWords(const string& sentence)
 {
