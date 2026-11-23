@@ -22,6 +22,9 @@ inline string makeBigramKey(const string& a, const string& b) {
     return a + "\x1f" + b;
 }
 
+// 2 edits can break at most 6 bigrams (a swap breaks 3),
+// which is every bigram of a sentence with 7 words or fewer.
+const int SHORT_SENTENCE_MAX = 7;
 inline vector<DocResult> runEfficient(const vector<Sentence>& mainSentences,
                                     const vector<string>& documents) {
     vector<DocResult> results;
@@ -40,10 +43,12 @@ inline vector<DocResult> runEfficient(const vector<Sentence>& mainSentences,
 
         unordered_map<uint64_t, vector<int>> exactHashTable;
         unordered_map<string, vector<int>> bigramIndex;
+        unordered_map<int, vector<int>> byLength;
 
         for (size_t j = 0; j < r.sentences.size(); ++j) {
             uint64_t h = computeSentenceHash(r.sentences[j].words);
             exactHashTable[h].push_back(static_cast<int>(j));
+            byLength[static_cast<int>(r.sentences[j].words.size())].push_back(static_cast<int>(j));
 
             const auto& w = r.sentences[j].words;
             if (w.size() >= 2) {
@@ -78,7 +83,8 @@ inline vector<DocResult> runEfficient(const vector<Sentence>& mainSentences,
 
             unordered_set<int> candidates;
             const auto& mw = mainSentences[i].words;
-            if (mw.size() >= 2) {
+            int L = static_cast<int>(mw.size());
+            if (L >= 2) {
                 for (size_t k = 0; k + 1 < mw.size(); ++k) {
                     string bg = makeBigramKey(mw[k], mw[k + 1]);
                     auto bIt = bigramIndex.find(bg);
@@ -88,10 +94,17 @@ inline vector<DocResult> runEfficient(const vector<Sentence>& mainSentences,
                         }
                     }
                 }
-            } else if (!mw.empty()) {
-                for (size_t j = 0; j < r.sentences.size(); ++j) {
-                    if (!r.sentences[j].words.empty() && r.sentences[j].words[0] == mw[0]) {
-                        candidates.insert(static_cast<int>(j));
+            }
+
+            // Short sentences can lose every bigram to small edits,
+            // so also check all doc sentences of similar length.
+            if (L <= SHORT_SENTENCE_MAX) {
+                for (int len = L - 2; len <= L + 2; ++len) {
+                    auto lIt = byLength.find(len);
+                    if (lIt != byLength.end()) {
+                        for (int candIdx : lIt->second) {
+                            candidates.insert(candIdx);
+                        }
                     }
                 }
             }
